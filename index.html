@@ -281,17 +281,19 @@
 
     <!-- SCRIPT UTAMA JAVASCRIPT -->
     <script>
-        // Database Bahan Seragam Koperasi beserta default standart meter / set (RALAT HARGA BARU TERAPKAN)
+        // Database Bahan Seragam Koperasi beserta default standart meter / set
         const dbBahan = [
             { id: 'baju-osis', nama: 'Baju OSIS', hargaPerM: 85000, stdLaki: 1.25, stdPerempuan: 1.5, unit: 'm' },
-            { id: 'rok-celana-biru', nama: 'Rok/Celana Biru', hargaPerM: 96000, stdLaki: 1.1, stdPerempuan: 1.1, unit: 'm' },
+            { id: 'rok-celana-biru', nama: 'Rok/Celana OSI', hargaPerM: 96000, stdLaki: 1.1, stdPerempuan: 1.1, unit: 'm' },
             { id: 'batik-kotak', nama: 'Batik Kotak', hargaPerM: 101000, stdLaki: 1.25, stdPerempuan: 1.5, unit: 'm' },
             { id: 'batik-logo', nama: 'Batik Logo', hargaPerM: 101000, stdLaki: 1.5, stdPerempuan: 1.75, unit: 'm' },
-            { id: 'rok-celana-putih', nama: 'Rok/Celana Putih', hargaPerM: 96000, stdLaki: 1.1, stdPerempuan: 1.1, unit: 'm' },
+            { id: 'batik-adat', nama: 'Batik Adat', hargaPerM: 101000, stdLaki: 1.5, stdPerempuan: 1.75, unit: 'm' },
+            { id: 'rok-celana-putih', nama: 'Rok/Celana Ider', hargaPerM: 96000, stdLaki: 1.1, stdPerempuan: 1.1, unit: 'm' },
             { id: 'baju-pramuka', nama: 'Baju Pramuka', hargaPerM: 86000, stdLaki: 1.25, stdPerempuan: 1.5, unit: 'm' },
             { id: 'rok-celana-pramuka', nama: 'Rok/Celana Pramuka', hargaPerM: 96000, stdLaki: 1.25, stdPerempuan: 1.25, unit: 'm' },
-            // Atribut ditaruh setelah rok/celana pramuka. Unit default: 'set'
-            { id: 'atribut', nama: 'Atribut', hargaPerM: 150000, stdLaki: 1.0, stdPerempuan: 1.0, unit: 'set' }
+            { id: 'atribut', nama: 'Atribut', hargaPerM: 107500, stdLaki: 1.0, stdPerempuan: 1.0, unit: 'set' },
+            // Menambahkan Kaos setelah Atribut (Putra: Rp 110.000, Putri: Rp 115.000)
+            { id: 'kaos', nama: 'Kaos', hargaPerM: 110000, stdLaki: 1.0, stdPerempuan: 1.0, unit: 'pcs' }
         ];
 
         // URL Data Google Spreadsheet Baru (Publis sebagai CSV)
@@ -350,7 +352,7 @@
 
         // Helper untuk parse desimal Indonesia (koma) atau Internasional (titik)
         function parseSizeValue(val) {
-            if (!val || val.trim() === "" || val.trim() === "0") return 0;
+            if (!val || val.trim() === "" || val.trim() === "-" || val.trim() === "0") return 0;
             let cleanVal = val.replace(',', '.').trim();
             let parsed = parseFloat(cleanVal);
             return isNaN(parsed) ? 0 : parsed;
@@ -377,7 +379,7 @@
             return result;
         }
 
-        // Parsing Data CSV mentah dengan pemetaan kolom yang telah direvisi
+        // Parsing Data CSV mentah dengan pemetaan kolom yang telah direvisi berdasarkan screenshot terbaru
         function parseCSV(text) {
             const lines = text.split('\n');
             const data = [];
@@ -392,24 +394,25 @@
                 if (columns && columns.length >= 15) {
                     const cleanValue = (val) => val ? val.replace(/^"|"$/g, '').trim() : '';
                     
-                    // Pemetaan Kolom Berdasarkan Spesifikasi:
+                    // Pemetaan Kolom Berdasarkan Analisis Gambar Baru Anda:
                     const noReg = cleanValue(columns[1]);       // Kolom B / Kolom 2 (Nomor Pendaftaran)
                     const nama = cleanValue(columns[2]);        // Kolom C / Kolom 3 (Nama)
                     const asalSekolah = cleanValue(columns[3]); // Kolom D / Kolom 4 (Asal Sekolah)
                     const jk = cleanValue(columns[4]);          // Kolom E / Kolom 5 (Jenis Kelamin)
                     const kelas = cleanValue(columns[5]);       // Kolom F / Kolom 6 (Kelas)
 
-                    // Mengambil data ukuran meter kain dari kolom G sampai M, dan Harga Atribut di kolom O (Indeks 14):
+                    // Mengambil data ukuran kain dari Kolom G s.d N, Atribut di O, dan Kaos di P
                     const ukuran = {
-                        'baju-osis': parseSizeValue(cleanValue(columns[6])),        
-                        'rok-celana-biru': parseSizeValue(cleanValue(columns[7])),  
-                        'batik-kotak': parseSizeValue(cleanValue(columns[8])),      
-                        'batik-logo': parseSizeValue(cleanValue(columns[9])),       
-                        'rok-celana-putih': parseSizeValue(cleanValue(columns[10])),
-                        'baju-pramuka': parseSizeValue(cleanValue(columns[11])),    
-                        'rok-celana-pramuka': parseSizeValue(cleanValue(columns[12])),
-                        // Atribut diambil langsung nilainya dari Kolom O / Kolom 15 (Indeks 14)
-                        'atribut': parseSizeValue(cleanValue(columns[14]))
+                        'baju-osis': parseSizeValue(cleanValue(columns[6])),          // Kolom G: Baju OSIS
+                        'rok-celana-biru': parseSizeValue(cleanValue(columns[7])),    // Kolom H: Rok/Celana OSI
+                        'batik-kotak': parseSizeValue(cleanValue(columns[8])),        // Kolom I: Batik Kotak
+                        'batik-logo': parseSizeValue(cleanValue(columns[9])),         // Kolom J: Batik Logo
+                        'batik-adat': parseSizeValue(cleanValue(columns[10])),        // Kolom K: Batik Adat
+                        'rok-celana-putih': parseSizeValue(cleanValue(columns[11])),  // Kolom L: Rok/Celana Ider
+                        'baju-pramuka': parseSizeValue(cleanValue(columns[12])),      // Kolom M: Baju Pramuka
+                        'rok-celana-pramuka': parseSizeValue(cleanValue(columns[13])),// Kolom N: Rok/Celana Pramuka
+                        'atribut': parseSizeValue(cleanValue(columns[14])),           // Kolom O: Atribut
+                        'kaos': columns.length >= 16 ? parseSizeValue(cleanValue(columns[15])) : 0 // Kolom P: Kaos
                     };
 
                     if (nama && noReg) {
@@ -501,31 +504,46 @@
                 const valueSpreadsheet = siswa.ukuran[item.id];
                 
                 if (item.id === 'atribut') {
-                    // UNTUK ATRIBUT:
-                    // Nilai di spreadsheet (kolom O) adalah nominal rupiah langsung (misal 135000, 150000, dll)
                     if (valueSpreadsheet > 0) {
                         selectedItems[item.id] = {
                             checked: true,
-                            length: 1, // Atribut dihitung 1 set
-                            price: valueSpreadsheet, // Harganya dinamis mengikuti nilai kolom O!
+                            length: 1, 
+                            price: 107500, 
                             isCustom: true
                         };
                     } else {
                         selectedItems[item.id] = {
                             checked: false,
                             length: 0,
-                            price: 150000, // default fallback
+                            price: 107500, 
+                            isCustom: false
+                        };
+                    }
+                } else if (item.id === 'kaos') {
+                    // UNTUK KAOS: Dibuat seperti atribut (Panjang / Jumlah dikunci 1, harga otomatis sesuai gender)
+                    const kaosPrice = genderValue === 'laki' ? 110000 : 115000;
+                    if (valueSpreadsheet > 0) {
+                        selectedItems[item.id] = {
+                            checked: true,
+                            length: 1, // Kunci kuantitas ke 1 (seperti atribut) agar tidak error memuat kode size/nominal
+                            price: kaosPrice,
+                            isCustom: true
+                        };
+                    } else {
+                        selectedItems[item.id] = {
+                            checked: false,
+                            length: 0,
+                            price: kaosPrice,
                             isCustom: false
                         };
                     }
                 } else {
                     // UNTUK BAHAN KAIN METERAN:
-                    // Nilai di spreadsheet adalah panjang kain dalam meter (misal 1.25, 1.5)
                     if (valueSpreadsheet > 0) {
                         selectedItems[item.id] = {
                             checked: true,
                             length: valueSpreadsheet,
-                            price: item.hargaPerM, // Harga kain tetap sesuai dbBahan
+                            price: item.hargaPerM, 
                             isCustom: true 
                         };
                     } else {
@@ -571,7 +589,7 @@
                 selectedItems[id] = {
                     checked: false,
                     length: itemDb.stdLaki,
-                    price: itemDb.hargaPerM, // reset harga ke harga awal
+                    price: id === 'atribut' ? 107500 : (id === 'kaos' ? 110000 : itemDb.hargaPerM), 
                     isCustom: false
                 };
             }
@@ -587,18 +605,29 @@
                 const defaultLen = currentGender === 'laki' ? item.stdLaki : item.stdPerempuan;
                 const unitLabel = item.unit || 'm';
                 
+                // Menentukan harga default berdasarkan gender untuk Kaos
+                let defaultPrice = item.hargaPerM;
+                if (item.id === 'atribut') {
+                    defaultPrice = 107500;
+                } else if (item.id === 'kaos') {
+                    defaultPrice = currentGender === 'laki' ? 110000 : 115000;
+                }
+
                 if (selectedItems[item.id] === undefined) {
                     selectedItems[item.id] = {
                         checked: false,
                         length: defaultLen,
-                        price: item.hargaPerM,
+                        price: defaultPrice,
                         isCustom: false
                     };
                 } else {
                     if (!selectedItems[item.id].isCustom) {
                         selectedItems[item.id].length = defaultLen;
                     }
-                    if (selectedItems[item.id].price === undefined) {
+                    // Selalu perbarui harga kaos saat gender diubah (kecuali jika custom)
+                    if (item.id === 'kaos') {
+                        selectedItems[item.id].price = defaultPrice;
+                    } else if (selectedItems[item.id].price === undefined) {
                         selectedItems[item.id].price = item.hargaPerM;
                     }
                 }
@@ -608,8 +637,13 @@
                 const isChecked = state.checked;
                 card.className = `p-4 rounded-xl border transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 ${isChecked ? 'border-brand-500 bg-brand-50/20 shadow-sm' : 'border-slate-100 hover:bg-slate-50'}`;
                 
-                // Ubah sublabel harga berdasarkan unit barang (meter atau set)
-                const priceSublabel = unitLabel === 'set' ? 'set' : 'meter';
+                // Ubah sublabel harga berdasarkan unit barang (meter, set, atau pcs)
+                let priceSublabel = 'meter';
+                if (unitLabel === 'set') {
+                    priceSublabel = 'set';
+                } else if (unitLabel === 'pcs') {
+                    priceSublabel = 'pcs';
+                }
 
                 card.innerHTML = `
                     <div class="flex items-start space-x-3 flex-1">
@@ -626,9 +660,9 @@
                         <div class="flex flex-col items-end">
                             <span class="text-[10px] font-bold text-slate-400 uppercase">Jumlah (${unitLabel})</span>
                             <div class="flex items-center space-x-1 mt-1">
-                                <button onclick="adjustLength('${item.id}', ${unitLabel === 'set' ? -1 : -0.25})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition flex items-center justify-center">-</button>
-                                <input type="number" id="len-${item.id}" step="${unitLabel === 'set' ? '1' : '0.05'}" min="0" value="${state.length}" oninput="manualLength('${item.id}', this.value)" class="w-16 text-center font-bold text-sm text-slate-700 bg-white border border-slate-200 rounded-lg py-1 px-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500 font-bold">
-                                <button onclick="adjustLength('${item.id}', ${unitLabel === 'set' ? 1 : 0.25})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition flex items-center justify-center">+</button>
+                                <button onclick="adjustLength('${item.id}', ${unitLabel === 'm' ? -0.25 : -1})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition flex items-center justify-center">-</button>
+                                <input type="number" id="len-${item.id}" step="${unitLabel === 'm' ? '0.05' : '1'}" min="0" value="${state.length}" oninput="manualLength('${item.id}', this.value)" class="w-16 text-center font-bold text-sm text-slate-700 bg-white border border-slate-200 rounded-lg py-1 px-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500 font-bold">
+                                <button onclick="adjustLength('${item.id}', ${unitLabel === 'm' ? 0.25 : 1})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition flex items-center justify-center">+</button>
                             </div>
                         </div>
                         <div class="text-right min-w-[90px]">
@@ -651,9 +685,9 @@
             updateGenderUI();
             updateStudentDetails();
 
-            // Reset flag custom jika gender diubah manual (kecuali atribut yang nilainya tetap sesuai data murid/custom)
+            // Reset flag custom jika gender diubah manual (kecuali atribut & kaos yang nilainya dinamis)
             for (let id in selectedItems) {
-                if (id !== 'atribut') {
+                if (id !== 'atribut' && id !== 'kaos') {
                     selectedItems[id].isCustom = false;
                 }
             }
@@ -711,7 +745,7 @@
             for (let id in selectedItems) {
                 selectedItems[id].checked = bool;
                 if (bool && selectedItems[id].length === 0) {
-                    selectedItems[id].length = selectedItems[id].unit === 'set' ? 1 : 1.0;
+                    selectedItems[id].length = (selectedItems[id].unit === 'm') ? 1.0 : 1;
                 }
             }
             renderItems();
